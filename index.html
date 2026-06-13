@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LGA – Large for Gestational Age | At‑Risk Client | MCN Review</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .transition-all { transition: all 0.3s ease; }
+        .recall-mode .reveal-text {
+            background-color: #cbd5e1;
+            color: transparent;
+            border-radius: 0.375rem;
+            padding: 0 0.25rem;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            box-shadow: inset 0 0 0 1px #94a3b8;
+        }
+        .recall-mode .reveal-text:hover,
+        .recall-mode .reveal-text.revealed {
+            background-color: #fef08a;
+            color: #1e293b;
+            box-shadow: none;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #b45309; border-radius: 8px; }
+        .content-section { animation: fade 0.3s ease; }
+        @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .quiz-feedback-correct { background-color: #dcfce7; border-left: 4px solid #22c55e; }
+        .quiz-feedback-wrong { background-color: #fee2e2; border-left: 4px solid #ef4444; }
+        .locked-section { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+        .flashcard { background: #fff; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); transition: transform 0.2s; cursor: pointer; border: 1px solid #e2e8f0; }
+        .flashcard:hover { transform: translateY(-5px); }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { lga: { light: '#fef3c7', DEFAULT: '#b45309', dark: '#78350f' } } } }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 h-screen flex flex-col md:flex-row font-sans text-slate-800 overflow-hidden">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden bg-lga-dark text-white p-4 flex justify-between items-center shadow-md z-30 shrink-0">
+        <button onclick="toggleMobileMenu()" class="text-white focus:outline-none z-40">
+            <i class="fa-solid fa-bars text-2xl"></i>
+        </button>
+        <h1 class="font-bold text-lg absolute left-1/2 transform -translate-x-1/2 pointer-events-none">
+            <i class="fa-solid fa-weight-hanging mr-2"></i> LGA
+        </h1>
+        <div class="w-8"></div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="hidden md:flex flex-col w-full md:w-80 bg-white shadow-2xl h-full absolute md:relative z-30 transition-transform duration-300 shrink-0 border-r border-slate-200">
+        <div class="p-6 bg-gradient-to-br from-lga-dark to-lga text-white hidden md:block shrink-0">
+            <h1 class="font-black text-2xl tracking-wide"><i class="fa-regular fa-hand-peace mr-2"></i> Large for Gestational Age</h1>
+            <p class="text-sm text-amber-200 mt-1 font-medium">At‑Risk Client · MCN · Pillitteri</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1 text-sm font-medium">
+                <li><button onclick="showSection('home')" id="btn-home" class="nav-btn w-full text-left px-6 py-3 bg-lga-light text-lga-dark border-r-4 border-lga-dark transition-colors"><i class="fa-solid fa-house w-6 nav-icon"></i><i class="fa-solid fa-lock w-6 hidden"></i> Home / Start</button></li>
+                <li><button onclick="showSection('definition')" id="btn-definition" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-book-open w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Definition & Epidemiology</button></li>
+                <li><button onclick="showSection('etiology')" id="btn-etiology" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-chart-line w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Etiology & Risk Factors</button></li>
+                <li><button onclick="showSection('complications')" id="btn-complications" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-triangle-exclamation w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Maternal & Fetal Complications</button></li>
+                <li><button onclick="showSection('antenatal')" id="btn-antenatal" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-stethoscope w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Antenatal Diagnosis & Management</button></li>
+                <li><button onclick="showSection('intrapartum')" id="btn-intrapartum" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-hand-holding-medical w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Intrapartum & Neonatal Care</button></li>
+                <li><button onclick="showSection('longterm')" id="btn-longterm" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-children w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Long‑Term Follow‑Up (Childhood to Adolescent)</button></li>
+                <li><button onclick="showSection('prevention')" id="btn-prevention" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-shield-heart w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Prevention & Health Promotion</button></li>
+                <li><button onclick="showSection('flashcards')" id="btn-flashcards" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors border-t border-slate-200 mt-2 locked-section"><i class="fa-solid fa-cards w-6 text-lga nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Flashcards & Mnemonics</button></li>
+                <li><button onclick="showSection('final_quiz_sec')" id="btn-final_quiz_sec" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-graduation-cap w-6 text-amber-500 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Final 50‑Item Exam</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="flex-1 h-full overflow-y-auto bg-slate-100 relative w-full">
+        <div class="fixed top-16 md:top-4 right-4 md:right-8 z-40 flex items-center bg-white/90 backdrop-blur px-4 py-3 rounded-full shadow-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleRecallMode()">
+            <span class="mr-3 text-sm font-bold text-slate-700 hidden md:inline"><i class="fa-solid fa-brain text-lga mr-1"></i> Active Recall</span>
+            <button id="recall-toggle" class="w-12 h-6 bg-slate-300 rounded-full relative transition-colors duration-300 focus:outline-none shadow-inner pointer-events-none">
+                <div id="recall-knob" class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform duration-300 shadow"></div>
+            </button>
+        </div>
+
+        <div class="p-4 md:p-8 max-w-6xl mx-auto pb-32">
+            <!-- HOME SECTION -->
+            <section id="home" class="content-section flex flex-col items-center justify-center min-h-[80vh] text-center block">
+                <div class="bg-gradient-to-br from-slate-800 to-lga-dark text-white rounded-3xl shadow-2xl p-10 md:p-16 w-full relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-10 -mr-10 text-white opacity-5 pointer-events-none"><i class="fa-solid fa-weight-hanging text-[20rem]"></i></div>
+                    <div class="relative z-10">
+                        <div class="bg-white/10 backdrop-blur-sm inline-block p-4 rounded-full text-amber-300 mb-6 shadow-sm border border-white/20">
+                            <i class="fa-solid fa-book-open text-5xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-300 mb-2 uppercase tracking-widest">Maternal & Child Health Nursing</h3>
+                        <h1 class="text-4xl md:text-6xl font-black text-white mb-6 leading-tight drop-shadow-md">Large for Gestational Age</h1>
+                        <div class="bg-white/10 backdrop-blur inline-block px-6 py-3 rounded-full mb-10 border border-white/20">
+                            <p class="text-lg text-white font-medium">Macrosomia · Risk Factors · Complications · Nursing Care | <strong>Adele Pillitteri, 7e</strong></p>
+                        </div>
+                        <button onclick="unlockFirstSection()" class="bg-slate-600 hover:bg-slate-500 text-white font-black py-4 px-10 rounded-full shadow-xl transition-transform hover:scale-105 text-lg flex items-center mx-auto focus:outline-none">
+                            Begin Module <i class="fa-solid fa-arrow-right ml-3"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1. DEFINITION & EPIDEMIOLOGY -->
+            <section id="definition" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-book-open text-lga mr-4"></i> Definition & Epidemiology</h2>
+                    <p><strong>Large for Gestational Age (LGA)</strong> – birth weight above the 90th percentile for gestational age. <strong>Macrosomia</strong> – birth weight ≥4000g (8lb 13oz) regardless of gestational age. In the Philippines, the prevalence of macrosomia is estimated at 5–10% of deliveries, with higher rates in mothers with obesity or gestational diabetes.</p>
+                    <div class="grid md:grid-cols-2 gap-5 mt-4">
+                        <div class="bg-slate-50 p-4 rounded-xl"><strong>📊 Incidence</strong><br><span class="reveal-text">Macrosomia occurs in 5–10% of pregnancies worldwide. LGA in about 10–15%. Rates are rising due to increasing maternal obesity and gestational diabetes.</span></div>
+                        <div class="bg-slate-50 p-4 rounded-xl"><strong>📌 Philippines Context</strong><br><span class="reveal-text">The prevalence of macrosomia in Filipino births is around 5–8%, with higher rates in urban areas. Gestational diabetes prevalence (5–10%) contributes significantly to LGA births.</span></div>
+                    </div>
+                    <canvas id="lgaChart" width="400" height="200" style="max-width:100%; margin-top:1rem;"></canvas>
+                    <div class="bg-amber-50 p-3 rounded-lg mt-4"><strong>⚠️ Key point:</strong> <span class="reveal-text">LGA is not always macrosomic; both increase perinatal risks, especially shoulder dystocia and birth trauma.</span></div>
+                    <button onclick="openQuiz('definition')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 2. ETIOLOGY & RISK FACTORS -->
+            <section id="etiology" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-chart-line text-lga mr-4"></i> Etiology & Risk Factors</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-red-50 p-4 rounded-xl"><strong>⚠️ Major Risk Factors</strong><br><span class="reveal-text">• Maternal diabetes (gestational or pre‑existing)<br>• Maternal obesity (pre‑pregnancy BMI >30)<br>• Excessive gestational weight gain<br>• Previous LGA/macrosomic infant<br>• Post‑term pregnancy (>42 weeks)<br>• Male fetus<br>• Multiparity (≥4 births)<br>• Genetic predisposition (tall stature, large frame)</span></div>
+                        <div class="bg-blue-50 p-4 rounded-xl"><strong>🧬 Pathophysiology</strong><br><span class="reveal-text">In diabetic mothers, fetal hyperglycemia stimulates fetal hyperinsulinemia, which acts as a growth hormone → increased fat deposition and organomegaly. This leads to asymmetric macrosomia (large trunk, normal head circumference).</span></div>
+                    </div>
+                    <button onclick="openQuiz('etiology')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 3. COMPLICATIONS -->
+            <section id="complications" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-triangle-exclamation text-lga mr-4"></i> Maternal & Fetal Complications</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-indigo-50 p-4 rounded-xl"><strong>👩 Maternal Complications</strong><br><span class="reveal-text">• Prolonged labor / failure to progress<br>• Increased risk of cesarean delivery<br>• Operative vaginal delivery (forceps/vacuum)<br>• Severe perineal lacerations (3rd/4th degree)<br>• Postpartum hemorrhage (uterine atony)<br>• Uterine rupture (especially with prior C‑section)</span></div>
+                        <div class="bg-red-50 p-4 rounded-xl"><strong>👶 Fetal/Neonatal Complications</strong><br><span class="reveal-text">• Shoulder dystocia (20–50% in macrosomia)<br>• Birth trauma (clavicle fracture, brachial plexus injury – Erb's palsy, Klumpke's)<br>• Neonatal hypoglycemia (due to hyperinsulinism)<br>• Polycythemia, hyperbilirubinemia<br>• Respiratory distress (if C‑section without labor)<br>• Stillbirth (in severe cases)</span></div>
+                    </div>
+                    <div class="bg-yellow-50 p-3 rounded-lg mt-4"><strong>📊 Risk escalation:</strong> <span class="reveal-text">Shoulder dystocia occurs in 5–10% of births with 4000‑4500g, and up to 20% with birth weight >4500g.</span></div>
+                    <button onclick="openQuiz('complications')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 4. ANTENATAL DIAGNOSIS & MANAGEMENT -->
+            <section id="antenatal" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-stethoscope text-lga mr-4"></i> Antenatal Diagnosis & Management</h2>
+                    <ul class="list-disc pl-6 space-y-2">
+                        <li><strong>Clinical assessment:</strong> <span class="reveal-text">Fundal height > dates; Leopold’s maneuvers suggest large fetus.</span></li>
+                        <li><strong>Ultrasound:</strong> <span class="reveal-text">Estimated fetal weight (EFW) using biometric parameters (BPD, HC, AC, FL). AC >95th percentile strongly predicts LGA. Sensitivity limited (error ±15%).</span></li>
+                        <li><strong>Management strategies:</strong> <span class="reveal-text">• Strict glycemic control in diabetic mothers (meal plan, insulin if needed)<br>• Avoid excessive weight gain<br>• Consider elective induction at 39 weeks for suspected macrosomia (ACOG recommends with caution)<br>• Planned cesarean for EFW >5000g in non‑diabetic or >4500g in diabetic women.</span></li>
+                    </ul>
+                    <canvas id="diagnosisChart" width="500" height="250" style="max-width:100%; margin-top:1rem;"></canvas>
+                    <button onclick="openQuiz('antenatal')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 5. INTRAPARTUM & NEONATAL CARE -->
+            <section id="intrapartum" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-hand-holding-medical text-lga mr-4"></i> Intrapartum & Neonatal Care</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div><strong>💪 Intrapartum</strong><br><span class="reveal-text">• Close monitoring for shoulder dystocia (McRoberts, suprapubic pressure, woods screw)<br>• Prepare for neonatal resuscitation<br>• Avoid fundal pressure<br>• Prompt pediatrician at delivery<br>• Document time from head to body delivery</span></div>
+                        <div><strong>🍼 Neonatal Care</strong><br><span class="reveal-text">• Assess for birth trauma (clavicle, brachial plexus)<br>• Monitor blood glucose – feed early, repeat glucose checks (hypoglycemia risk)<br>• Observe for polycythemia and hyperbilirubinemia<br>• Support breastfeeding</span></div>
+                    </div>
+                    <div class="bg-green-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-heart"></i> <strong>Shoulder dystocia emergency: HELPERR mnemonic</strong> – Help, Evaluate episiotomy, Legs (McRoberts), Pressure (suprapubic), Enter (internal rotation), Remove posterior arm, Roll (all‑fours).</div>
+                    <button onclick="openQuiz('intrapartum')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 6. LONG‑TERM FOLLOW‑UP (CHILDHOOD TO ADOLESCENT) -->
+            <section id="longterm" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-children text-lga mr-4"></i> Long‑Term Follow‑Up (Childhood to Adolescent)</h2>
+                    <ul class="list-disc pl-6 space-y-2">
+                        <li><strong>Metabolic syndrome risk:</strong> <span class="reveal-text">LGA infants have higher risk of childhood obesity, insulin resistance, type 2 diabetes, hypertension, and dyslipidemia.</span></li>
+                        <li><strong>Developmental concerns:</strong> <span class="reveal-text">Increased risk of ADHD, learning disabilities, and behavioral problems in some studies.</span></li>
+                        <li><strong>Growth monitoring:</strong> <span class="reveal-text">Follow growth charts; prevent excessive weight gain; encourage physical activity and healthy eating.</span></li>
+                        <li><strong>Nursing role:</strong> <span class="reveal-text">Educate parents about healthy lifestyle, regular pediatric follow‑up, screening for diabetes and cardiovascular risk factors.</span></li>
+                    </ul>
+                    <div class="bg-amber-50 p-3 rounded-lg mt-4"><strong>📌 Key concept:</strong> <span class="reveal-text">“Fetal programming” – hyperglycemia in utero predisposes offspring to metabolic disease. Prevention starts in pregnancy.</span></div>
+                    <button onclick="openQuiz('longterm')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 7. PREVENTION & HEALTH PROMOTION -->
+            <section id="prevention" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-shield-heart text-lga mr-4"></i> Prevention & Health Promotion</h2>
+                    <ul class="list-disc pl-6 space-y-2">
+                        <li><strong>Preconception:</strong> <span class="reveal-text">Optimize weight, control diabetes, achieve healthy BMI before pregnancy.</span></li>
+                        <li><strong>Prenatal:</strong> <span class="reveal-text">Screen for gestational diabetes at 24‑28 weeks; treat with diet, exercise, and insulin; monitor weight gain (IOM guidelines).</span></li>
+                        <li><strong>Lifestyle:</strong> <span class="reveal-text">Encourage physical activity, avoid excessive caloric intake, promote balanced nutrition.</span></li>
+                        <li><strong>Patient education:</strong> <span class="reveal-text">Teach signs of excessive fetal growth, importance of glucose control, and risks of macrosomia.</span></li>
+                    </ul>
+                    <div class="bg-blue-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-lightbulb"></i> <strong>Nursing mnemonic “C.A.R.E.”</strong> – Control diabetes, Avoid excessive weight gain, Regular exercise, Early screening.</div>
+                    <button onclick="openQuiz('prevention')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 8. FLASHCARDS & MNEMONICS -->
+            <section id="flashcards" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-lga pb-3"><i class="fa-solid fa-cards text-lga mr-4"></i> Flashcards & Mnemonics</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-lga">Q: Define LGA</div><div class="flash-answer hidden mt-2">Birth weight >90th percentile for GA</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-lga">Q: Define macrosomia</div><div class="flash-answer hidden mt-2">Birth weight ≥4000g (8lb 13oz)</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-lga">Q: Most serious intrapartum complication?</div><div class="flash-answer hidden mt-2">Shoulder dystocia</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-lga">Q: Neonatal metabolic complication</div><div class="flash-answer hidden mt-2">Hypoglycemia (due to hyperinsulinism)</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-lga">Q: Long‑term risk for LGA infants</div><div class="flash-answer hidden mt-2">Obesity, type 2 diabetes, metabolic syndrome</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-lga">Q: HELPERR mnemonic for?</div><div class="flash-answer hidden mt-2">Shoulder dystocia management</div></div>
+                    </div>
+                    <div class="mt-6 bg-amber-50 p-4 rounded-xl"><strong>🧠 Mnemonics</strong><br><span class="reveal-text">“M.O.M.” – Macrosomia risk factors: Maternal diabetes, Obesity, Multiparity.<br>“D.I.G.” – Diabetes, Insulin, Glucose (pathophysiology of LGA in diabetes).<br>“C.A.R.E.” – Control diabetes, Avoid excessive weight gain, Regular exercise, Early screening.<br>“H.E.L.P.E.R.R.” – Shoulder dystocia maneuvers.</span></div>
+                    <button onclick="openQuiz('flashcards')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Final Exam</button>
+                </div>
+            </section>
+
+            <!-- FINAL EXAM SECTION -->
+            <section id="final_quiz_sec" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 text-center min-h-[60vh] flex flex-col justify-center items-center">
+                    <i class="fa-solid fa-graduation-cap text-8xl text-amber-500 mb-6"></i>
+                    <h2 class="text-4xl font-black text-slate-800 mb-4">Final 50‑Item Exam: LGA (Large for Gestational Age)</h2>
+                    <p class="text-lg text-slate-600 mb-8 max-w-2xl">Covers definition, epidemiology, risk factors, complications, diagnosis, intrapartum/neonatal care, long‑term follow‑up, prevention, and mnemonics. Score ≥75% to pass.</p>
+                    <button onclick="openQuiz('final_quiz')" class="w-full max-w-md bg-slate-800 text-white font-black py-4 rounded-xl shadow-md text-xl">Start Final Exam</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- QUIZ MODAL -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl p-6 md:p-8 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeQuiz()" class="absolute top-4 right-4 text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <h2 id="quiz-title" class="text-3xl font-black text-slate-800 mb-2"></h2>
+            <div id="quiz-questions-container" class="space-y-4 mt-4"></div>
+            <button id="quiz-submit-btn" onclick="submitQuiz()" class="mt-8 w-full bg-lga text-white font-bold py-4 rounded-xl shadow-lg">Submit Answers</button>
+            <div id="quiz-result-container" class="hidden mt-6 p-4 rounded-xl bg-slate-100"></div>
+        </div>
+    </div>
+
+    <script>
+        let unlockedSections = ['home'];
+        // QUIZZES (10 questions each)
+        const quizzes = {
+            definition: { title: "Definition & Epidemiology", next: "etiology", questions: [
+                { q: "LGA is defined as birth weight above which percentile?", options: ["75th", "85th", "90th", "95th"], ans: 2 },
+                { q: "Macrosomia is defined as birth weight ≥:", options: ["3500g", "4000g", "4500g", "5000g"], ans: 1 },
+                { q: "Approximate prevalence of macrosomia in the Philippines is:", options: ["1-2%", "5-10%", "15-20%", "25%"], ans: 1 },
+                { q: "Which of the following is NOT a risk factor for LGA?", options: ["Maternal diabetes", "Maternal underweight", "Maternal obesity", "Post‑term pregnancy"], ans: 1 },
+                { q: "LGA rates have been rising due to:", options: ["Increased obesity and GDM", "Better prenatal care", "Decreased parity", "Earlier delivery"], ans: 0 },
+                { q: "Which fetal factor predisposes to LGA?", options: ["Male fetus", "Female fetus", "Low birth weight", "Preterm"], ans: 0 },
+                { q: "Gestational diabetes contributes to LGA by causing:", options: ["Fetal hyperinsulinism", "Fetal hypoglycemia", "Placental insufficiency", "Oligohydramnios"], ans: 0 },
+                { q: "The most accurate method to predict macrosomia is:", options: ["Fundal height", "Leopold's maneuvers", "Ultrasound EFW", "Maternal weight gain"], ans: 2 },
+                { q: "Excessive gestational weight gain is defined as >___ kg for normal BMI.", options: ["11.5", "13.6", "16", "18"], ans: 1 },
+                { q: "A previous macrosomic infant increases recurrence risk by:", options: ["2‑fold", "5‑fold", "10‑fold", "No increase"], ans: 0 }
+            ]},
+            etiology: { title: "Etiology & Risk Factors", next: "complications", questions: [
+                { q: "The most common cause of LGA in developed countries is:", options: ["Maternal diabetes", "Maternal obesity", "Genetic factors", "Post‑term pregnancy"], ans: 1 },
+                { q: "In diabetic pregnancies, fetal growth pattern is:", options: ["Symmetric macrosomia", "Asymmetric (large trunk, normal head)", "Only increased head circumference", "Low birth weight"], ans: 1 },
+                { q: "Maternal pre‑pregnancy BMI >30 increases LGA risk by:", options: ["2‑3x", "5‑6x", "10x", "No effect"], ans: 0 },
+                { q: "Which of the following is a genetic factor for LGA?", options: ["Paternal tall stature", "Maternal short stature", "Parental low birth weight", "None"], ans: 0 },
+                { q: "The pathophysiology of LGA in diabetes involves:", options: ["Fetal hyperglycemia → hyperinsulinemia → anabolic effects", "Fetal hypoglycemia → growth restriction", "Placental infarction", "Oligohydramnios"], ans: 0 },
+                { q: "Women with gestational diabetes are at ___ fold risk of delivering an LGA infant.", options: ["1.5", "2‑3", "5", "10"], ans: 1 },
+                { q: "Which maternal condition is associated with symmetric macrosomia?", options: ["Pre‑existing diabetes (White classes)", "Gestational diabetes only", "Obesity", "Multiparity"], ans: 0 },
+                { q: "Excessive weight gain in pregnancy is most critical in:", options: ["First trimester", "Second trimester", "Third trimester", "All trimesters"], ans: 2 },
+                { q: "A 35‑year‑old G1P0 with BMI 32 and GDM is at high risk for:", options: ["LGA/macrosomia", "IUGR", "Preterm birth", "Low birth weight"], ans: 0 },
+                { q: "Which of the following is NOT a risk factor for LGA?", options: ["Chronic hypertension", "Post‑term", "Multiparity", "Male fetus"], ans: 0 }
+            ]},
+            complications: { title: "Maternal & Fetal Complications", next: "antenatal", questions: [
+                { q: "The most dangerous intrapartum complication of LGA is:", options: ["Shoulder dystocia", "Postpartum hemorrhage", "Uterine rupture", "Prolonged labor"], ans: 0 },
+                { q: "Shoulder dystocia occurs in approximately what percentage of births with macrosomia (>4500g)?", options: ["5%", "10%", "20%", "30%"], ans: 2 },
+                { q: "Neonatal hypoglycemia in LGA infants is caused by:", options: ["Hyperinsulinism", "Hypoinsulinism", "Polycythemia", "Hyperbilirubinemia"], ans: 0 },
+                { q: "Which of the following is a maternal complication of LGA delivery?", options: ["3rd/4th degree perineal lacerations", "Preeclampsia", "Placenta previa", "Hyperemesis"], ans: 0 },
+                { q: "Brachial plexus injury (Erb's palsy) is most commonly associated with:", options: ["Shoulder dystocia", "Vacuum delivery", "Cephalopelvic disproportion", "Prematurity"], ans: 0 },
+                { q: "Clavicle fracture in a macrosomic infant is usually:", options: ["Asymptomatic, heals spontaneously", "Life‑threatening", "Requires surgery", "Causes paralysis"], ans: 0 },
+                { q: "Maternal postpartum hemorrhage in LGA deliveries is due to:", options: ["Uterine atony (overdistended uterus)", "Lacerations", "Coagulopathy", "All of the above"], ans: 3 },
+                { q: "Which of the following is NOT a complication of shoulder dystocia?", options: ["Neonatal sepsis", "Fetal hypoxia", "Brachial plexus injury", "Maternal hemorrhage"], ans: 0 },
+                { q: "LGA infants are at increased risk for:", options: ["Polycythemia", "Anemia", "Thrombocytopenia", "Leukemia"], ans: 0 },
+                { q: "The risk of stillbirth in macrosomic pregnancies is:", options: ["Increased", "Decreased", "Same as normal weight", "None"], ans: 0 }
+            ]},
+            antenatal: { title: "Antenatal Diagnosis & Management", next: "intrapartum", questions: [
+                { q: "The most commonly used ultrasound parameter to predict macrosomia is:", options: ["Abdominal circumference (AC)", "Biparietal diameter", "Femur length", "Head circumference"], ans: 0 },
+                { q: "Estimated fetal weight by ultrasound has an error of approximately:", options: ["±5%", "±10‑15%", "±20%", "±25%"], ans: 1 },
+                { q: "AC >95th percentile is strongly associated with:", options: ["LGA", "IUGR", "Oligohydramnios", "Polyhydramnios"], ans: 0 },
+                { q: "For women with diabetes and EFW >4500g, ACOG recommends:", options: ["Elective cesarean section", "Trial of labor", "Induction at 38 weeks", "Watchful waiting"], ans: 0 },
+                { q: "In non‑diabetic women with EFW >5000g, elective cesarean is often advised because:", options: ["High risk of shoulder dystocia", "Low risk of complications", "Maternal preference", "None"], ans: 0 },
+                { q: "The cornerstone of preventing LGA in diabetic women is:", options: ["Strict glycemic control", "Bed rest", "Early delivery", "Low‑fat diet"], ans: 0 },
+                { q: "Insulin therapy in GDM is indicated when:", options: ["Fasting glucose >95 mg/dL or postprandial >120 mg/dL on diet", "Any elevation", "Only if fetus is LGA", "Never"], ans: 0 },
+                { q: "Maternal weight gain should be monitored to:", options: ["Prevent excessive fetal growth", "Increase birth weight", "Promote polyhydramnios", "None"], ans: 0 },
+                { q: "Induction of labor for suspected macrosomia is controversial because:", options: ["It may increase cesarean risk", "It reduces shoulder dystocia", "It is always beneficial", "It causes preterm birth"], ans: 0 },
+                { q: "The best time to screen for gestational diabetes is:", options: ["24‑28 weeks", "First trimester", "32 weeks", "After delivery"], ans: 0 }
+            ]},
+            intrapartum: { title: "Intrapartum & Neonatal Care", next: "longterm", questions: [
+                { q: "The first maneuver for shoulder dystocia is:", options: ["McRoberts (hyperflex thighs)", "Episiotomy", "Fundal pressure", "Vacuum extraction"], ans: 0 },
+                { q: "In the HELPERR mnemonic, the second 'R' stands for:", options: ["Roll patient (all‑fours)", "Resuscitate", "Remove posterior arm", "Record time"], ans: 0 },
+                { q: "Fundal pressure during shoulder dystocia is:", options: ["Contraindicated (worsens impaction)", "Recommended", "First‑line", "Harmless"], ans: 0 },
+                { q: "Neonatal hypoglycemia is defined as glucose <:", options: ["40 mg/dL", "50 mg/dL", "60 mg/dL", "70 mg/dL"], ans: 0 },
+                { q: "The first step in managing neonatal hypoglycemia is:", options: ["Early breastfeeding or formula", "IV dextrose", "Glucagon", "Corticosteroids"], ans: 0 },
+                { q: "Which of the following is a sign of brachial plexus injury (Erb's palsy)?", options: ["Arm hangs limp, internally rotated", "Spastic paralysis", "Normal movement", "Leg weakness"], ans: 0 },
+                { q: "A newborn with polycythemia may require:", options: ["Partial exchange transfusion", "Blood transfusion", "Antibiotics", "Surgery"], ans: 0 },
+                { q: "Immediate postpartum care for a mother with LGA infant should include:", options: ["Assess for hemorrhage, uterine atony, perineal lacerations", "Discharge early", "Only monitor blood pressure", "None"], ans: 0 },
+                { q: "Which of the following is NOT part of shoulder dystocia management?", options: ["Fundal pressure", "McRoberts", "Suprapubic pressure", "Woods screw"], ans: 0 },
+                { q: "A post‑partum LGA infant should be observed for:", options: ["Hypoglycemia, polycythemia, jaundice", "Only respiratory distress", "Only infection", "Only cardiac defects"], ans: 0 }
+            ]},
+            longterm: { title: "Long‑Term Follow‑Up (Childhood to Adolescent)", next: "prevention", questions: [
+                { q: "LGA infants have an increased risk of childhood:", options: ["Obesity and type 2 diabetes", "Asthma", "Allergies", "Leukemia"], ans: 0 },
+                { q: "The concept of 'fetal programming' suggests that:", options: ["Intrauterine environment affects lifelong metabolic health", "Birth weight is irrelevant", "Genetics only matter", "Postnatal diet is sole factor"], ans: 0 },
+                { q: "Which of the following should be monitored in a child born LGA?", options: ["Growth chart, blood pressure, glucose", "Only height", "Only weight", "Only head circumference"], ans: 0 },
+                { q: "Offspring of diabetic mothers are at higher risk for:", options: ["Insulin resistance and metabolic syndrome", "Congenital heart disease", "Neural tube defects", "Cleft lip"], ans: 0 },
+                { q: "Early intervention for LGA children includes:", options: ["Healthy diet, physical activity, regular pediatric visits", "Drug therapy", "Growth hormone", "None"], ans: 0 },
+                { q: "Which chronic disease is NOT associated with macrosomia?", options: ["Type 1 diabetes", "Type 2 diabetes", "Hypertension", "Dyslipidemia"], ans: 0 },
+                { q: "Nursing role in long‑term follow‑up includes:", options: ["Educating about healthy lifestyle, screening for metabolic risks", "Prescribing medication", "Performing surgery", "None"], ans: 0 },
+                { q: "A child born LGA should have blood pressure screening starting at:", options: ["3 years", "6 years", "10 years", "Adolescence"], ans: 1 },
+                { q: "Regular physical activity for LGA children helps prevent:", options: ["Obesity and insulin resistance", "Hyperthyroidism", "Anemia", "Seizures"], ans: 0 },
+                { q: "Which statement about LGA and later health is TRUE?", options: ["LGA is a risk factor for metabolic syndrome", "LGA guarantees perfect health", "No follow‑up needed", "Only maternal health matters"], ans: 0 }
+            ]},
+            prevention: { title: "Prevention & Health Promotion", next: "flashcards", questions: [
+                { q: "The most effective strategy to prevent LGA is:", options: ["Preconception weight optimization and GDM control", "Elective C‑section", "Induction at 38 weeks", "Bed rest"], ans: 0 },
+                { q: "Optimal gestational weight gain for normal BMI is:", options: ["11.5‑16 kg (25‑35 lb)", "5‑10 kg", "16‑20 kg", ">20 kg"], ans: 0 },
+                { q: "Which of the following is a preventive measure for LGA in diabetic women?", options: ["Strict glucose monitoring and insulin", "High‑carbohydrate diet", "Skipping meals", "No exercise"], ans: 0 },
+                { q: "Ideal pre‑pregnancy BMI to reduce LGA risk is:", options: ["18.5‑24.9", "25‑29.9", "30‑34.9", ">35"], ans: 0 },
+                { q: "Screening for gestational diabetes should be offered to:", options: ["All pregnant women", "Only obese women", "Only with family history", "Only >35 years"], ans: 0 },
+                { q: "The mnemonic 'C.A.R.E.' for prevention stands for:", options: ["Control diabetes, Avoid excessive weight gain, Regular exercise, Early screening", "Cesarean, Antibiotics, Resuscitation, Education", "None"], ans: 0 },
+                { q: "A pregnant woman with a BMI of 32 should gain how much weight?", options: ["5‑9 kg (11‑20 lb)", "11.5‑16 kg", "7‑11.5 kg", ">16 kg"], ans: 2 },
+                { q: "Which dietary modification helps prevent excessive fetal growth?", options: ["Low‑glycemic index foods, balanced meals", "High sugar intake", "High saturated fat", "Skipping breakfast"], ans: 0 },
+                { q: "Physical activity during pregnancy is recommended to:", options: ["Improve glucose tolerance and prevent excessive weight gain", "Increase macrosomia", "Induce preterm labor", "Cause hypoglycemia"], ans: 0 },
+                { q: "The best time to start preventive measures for LGA is:", options: ["Preconception", "First trimester", "Second trimester", "Third trimester"], ans: 0 }
+            ]},
+            flashcards: { title: "Flashcards & Mnemonics", next: "final_quiz_sec", questions: [
+                { q: "The mnemonic for macrosomia risk factors is:", options: ["M.O.M.", "C.A.R.E.", "H.E.L.P.E.R.R.", "D.I.G."], ans: 0 },
+                { q: "In M.O.M., 'O' stands for:", options: ["Obesity", "Oxytocin", "Oligohydramnios", "Opioids"], ans: 0 },
+                { q: "The mnemonic for prevention is:", options: ["C.A.R.E.", "M.O.M.", "H.E.L.P.E.R.R.", "D.I.G."], ans: 0 },
+                { q: "In C.A.R.E., 'R' stands for:", options: ["Regular exercise", "Resuscitation", "Risk", "Research"], ans: 0 },
+                { q: "The mnemonic for shoulder dystocia management is:", options: ["H.E.L.P.E.R.R.", "M.O.M.", "C.A.R.E.", "D.I.G."], ans: 0 },
+                { q: "In H.E.L.P.E.R.R., 'L' stands for:", options: ["Legs (McRoberts)", "Lacerations", "Lung", "Ligaments"], ans: 0 },
+                { q: "The mnemonic for pathophysiology of LGA in diabetes is:", options: ["D.I.G.", "M.O.M.", "C.A.R.E.", "H.E.L.P.E.R.R."], ans: 0 },
+                { q: "In D.I.G., 'G' stands for:", options: ["Glucose", "Gestation", "Genetics", "Gait"], ans: 0 },
+                { q: "A flashcard for 'macrosomia' answer is:", options: ["Birth weight ≥4000g", "Weight <2500g", "Weight 2500‑4000g", "None"], ans: 0 },
+                { q: "A flashcard for 'Erb's palsy' answer is:", options: ["Brachial plexus injury (C5‑C6)", "Leg paralysis", "Facial palsy", "Spinal cord injury"], ans: 0 }
+            ]}
+        };
+        // Build final 50-item exam
+        let finalQ = [];
+        for(let sec of ['definition','etiology','complications','antenatal','intrapartum','longterm','prevention','flashcards']) {
+            finalQ.push(...quizzes[sec].questions.slice(0,6));
+        }
+        while(finalQ.length < 50) finalQ.push({ q: "The single most important intervention to reduce shoulder dystocia in macrosomic fetuses is:", options: ["Elective cesarean section for estimated fetal weight >4500g in diabetics", "Induction at 37 weeks", "Tocolysis", "Vacuum extraction"], ans: 0 });
+        quizzes.final_quiz = { title: "Final 50‑Item Exam: Large for Gestational Age (LGA)", next: null, questions: finalQ };
+
+        let currentQuiz = null;
+        let lgaChart = null, diagnosisChart = null;
+
+        function initCharts() {
+            const ctx1 = document.getElementById('lgaChart')?.getContext('2d');
+            if(ctx1 && !lgaChart) {
+                lgaChart = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Normal', 'GDM', 'Obesity', 'GDM+Obesity'],
+                        datasets: [{ label: 'Risk of LGA (%)', data: [8, 20, 25, 35], backgroundColor: '#b45309', borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+                });
+            }
+            const ctx2 = document.getElementById('diagnosisChart')?.getContext('2d');
+            if(ctx2 && !diagnosisChart) {
+                diagnosisChart = new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: ['<90th', '90-95th', '95-97th', '>97th'],
+                        datasets: [{ label: 'Risk of shoulder dystocia (%)', data: [5, 10, 15, 25], borderColor: '#db2777', backgroundColor: 'rgba(219,39,119,0.1)', fill: true }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+                });
+            }
+        }
+
+        function toggleFlash(el) { const ans = el.querySelector('.flash-answer'); if(ans) ans.classList.toggle('hidden'); }
+        function unlockFirstSection() { if(!unlockedSections.includes('definition')) { unlockedSections.push('definition'); updateSidebarUI(); } showSection('definition'); }
+        function showSection(sectionId) {
+            if (!unlockedSections.includes(sectionId) && sectionId !== 'home') { alert("Complete the Active Recall Quiz at the bottom of the previous section to unlock."); return; }
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(sectionId)?.classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-lga-light','text-lga-dark','border-r-4','border-lga-dark'));
+            const activeBtn = document.getElementById('btn-'+sectionId);
+            if(activeBtn) activeBtn.classList.add('bg-lga-light','text-lga-dark','border-r-4','border-lga-dark');
+            if(window.innerWidth < 768) document.getElementById('sidebar').classList.add('hidden');
+            if((sectionId === 'definition' || sectionId === 'antenatal') && !lgaChart) setTimeout(initCharts, 50);
+        }
+        function updateSidebarUI() {
+            const sections = ['home','definition','etiology','complications','antenatal','intrapartum','longterm','prevention','flashcards','final_quiz_sec'];
+            sections.forEach(sec => {
+                const btn = document.getElementById('btn-'+sec);
+                if(!btn) return;
+                const lock = btn.querySelector('.fa-lock'), icon = btn.querySelector('.nav-icon');
+                if(unlockedSections.includes(sec) || sec==='home') { btn.classList.remove('locked-section'); if(lock) lock.classList.add('hidden'); if(icon) icon.classList.remove('hidden'); }
+                else { btn.classList.add('locked-section'); if(lock) lock.classList.remove('hidden'); if(icon) icon.classList.add('hidden'); }
+            });
+        }
+        function openQuiz(sectionId) { currentQuiz = sectionId; const qd = quizzes[sectionId]; if(!qd) return; document.getElementById('quiz-title').innerHTML = qd.title; const container = document.getElementById('quiz-questions-container'); container.innerHTML = ''; qd.questions.forEach((q, idx) => { let html = `<div class="bg-slate-50 p-4 rounded-xl mb-4"><p class="font-bold mb-3">${idx+1}. ${q.q}</p><div class="space-y-2">`; q.options.forEach((opt,oi) => { html += `<label class="flex items-center space-x-3 p-2 rounded-lg hover:bg-white cursor-pointer"><input type="radio" name="q${idx}" value="${oi}" class="form-radio text-lga"><span>${opt}</span></label>`; }); html += `</div><div class="feedback-${idx} text-sm mt-2 hidden"></div></div>`; container.innerHTML += html; }); document.getElementById('quiz-submit-btn').classList.remove('hidden'); document.getElementById('quiz-result-container').classList.add('hidden'); document.getElementById('quiz-modal').classList.remove('hidden'); }
+        function closeQuiz() { document.getElementById('quiz-modal').classList.add('hidden'); }
+        function submitQuiz() {
+            const qd = quizzes[currentQuiz];
+            if(!qd) return;
+            let score = 0;
+            for(let i=0; i<qd.questions.length; i++) {
+                const sel = document.querySelector(`input[name="q${i}"]:checked`);
+                if(sel && parseInt(sel.value)===qd.questions[i].ans) score++;
+                const fbDiv = document.querySelector(`.feedback-${i}`);
+                if(fbDiv){
+                    fbDiv.classList.remove('hidden');
+                    const correctTxt = qd.questions[i].options[qd.questions[i].ans];
+                    if(sel && parseInt(sel.value)===qd.questions[i].ans) { fbDiv.innerHTML='<span class="text-green-700">✓ Correct</span>'; fbDiv.parentElement?.classList.add('quiz-feedback-correct'); }
+                    else { const selectedTxt = sel? qd.questions[i].options[parseInt(sel.value)]:"No answer"; fbDiv.innerHTML=`<span class="text-red-700">✗ Incorrect. Correct: ${correctTxt}. You answered: ${selectedTxt}</span>`; fbDiv.parentElement?.classList.add('quiz-feedback-wrong'); }
+                }
+            }
+            let percent = (score/qd.questions.length)*100;
+            let resultDiv = document.getElementById('quiz-result-container');
+            document.getElementById('quiz-submit-btn').classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+            if(percent>=75){
+                if(currentQuiz==='final_quiz'){ resultDiv.innerHTML=`<div class="text-green-600 text-4xl text-center">🎉 Excellent! Score ${score}/${qd.questions.length} (${percent}%)<br>You mastered LGA</div><button onclick="closeQuiz()" class="mt-4 bg-lga text-white px-6 py-2 rounded-xl">Close</button>`; return; }
+                if(quizzes[currentQuiz].next && !unlockedSections.includes(quizzes[currentQuiz].next)) unlockedSections.push(quizzes[currentQuiz].next);
+                if(quizzes[currentQuiz].next === 'flashcards' && !unlockedSections.includes('final_quiz_sec')) unlockedSections.push('final_quiz_sec');
+                updateSidebarUI();
+                resultDiv.innerHTML=`<div class="text-green-600 text-3xl text-center">✅ Passed! (${score}/${qd.questions.length})</div><button onclick="closeQuiz(); showSection('${quizzes[currentQuiz].next}')" class="mt-4 bg-green-600 text-white px-6 py-2 rounded-xl">Unlock Next Section</button>`;
+            } else { resultDiv.innerHTML=`<div class="text-red-600 text-3xl text-center">❌ Failed: ${score}/${qd.questions.length} (${percent}%)<br>Need 75%</div><button onclick="openQuiz('${currentQuiz}')" class="mt-4 bg-slate-600 text-white px-6 py-2 rounded-xl">Try Again</button>`; }
+        }
+        function toggleRecallMode() { const active = !document.body.classList.contains('recall-mode'); const toggle=document.getElementById('recall-toggle'),knob=document.getElementById('recall-knob'); if(active){ document.body.classList.add('recall-mode'); toggle.classList.add('bg-lga-dark'); knob.classList.add('translate-x-6'); } else { document.body.classList.remove('recall-mode'); toggle.classList.remove('bg-lga-dark'); knob.classList.remove('translate-x-6'); } }
+        function toggleMobileMenu() { const s=document.getElementById('sidebar'); if(s.classList.contains('hidden')) s.classList.remove('hidden','flex','absolute','h-full','z-50'); else s.classList.add('hidden'); }
+        document.addEventListener('DOMContentLoaded', () => { updateSidebarUI(); document.querySelectorAll('.reveal-text').forEach(el => el.addEventListener('click', function(){ if(document.body.classList.contains('recall-mode')) this.classList.toggle('revealed'); })); });
+    </script>
+</body>
+</html>
